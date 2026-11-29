@@ -10,9 +10,9 @@ import os
 import re
 import pandas as pd
 
-import looping_funcs as lf
-import fitting as fg
-import hanger_resonator_ccw as hrc
+import functions.looping_funcs as lf
+import functions.fitting as fg
+import functions.hanger_resonator_ccw as hrc
 
 
 #%% ======================================================================================================= 
@@ -206,7 +206,7 @@ for i in range(15, 19):
     ax2.axis('equal')
 """
 
-n = 0  # check a single resonator
+n = 12  # check a single resonator
 
 # Check to see if fit parameters for resonators are obtained
 resObj2 = fitresObjs[n]  # Picking a specific resonator to observe
@@ -247,9 +247,10 @@ plt.plot(resObj2.freq, MagS_21)
 
 
 # Now find the "velocity gradient" of S_21
+"""IMPORTANT: this plot really needs fixing, this is just a proof of concept!!!"""
 S21_gradient = []
 for i in range(len(resObj2.freq) - 1):
-    S21_gradient.append(resObj2.freq[i+1] - resObj2.freq[i])
+    S21_gradient.append(MagS_21[i+1] - MagS_21[i])
 
 S21_gradient.append(S21_gradient[-1])
 

@@ -10,9 +10,9 @@ import os
 import re
 import pandas as pd
 
-import looping_funcs as lf
-import fitting as fg
-import hanger_resonator_ccw as hrc
+import functions.looping_funcs as lf
+import functions.fitting as fg
+import functions.hanger_resonator_ccw as hrc
 
 
 # ======================================================================================================= 
@@ -74,6 +74,10 @@ def sendResHome(Resonator_list, sweep):
     print(np.max(check_list))  # Returns largest shift in 
 
     return
+
+def sendResHome_ucsb(resList, loopParams):
+    I_old = resList[i].I.copy()
+    Q_old = resList[i].Q.copy()
 
 sendResHome(resObjs, df)
 

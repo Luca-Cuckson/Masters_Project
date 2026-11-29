@@ -4,3 +4,5 @@ first_beginnings/
 *.h5
 
 __pycache__
+
+tests/hanger_resonator_ccw_copy.py

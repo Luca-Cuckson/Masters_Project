@@ -345,7 +345,7 @@ plt.show()
 # S_21 GRADIENT
 # =========================================================================================================
 
-grad_checkRange = 5
+grad_checkRange = 8
 grad_checkOffset = 15
 
 #-- Obtain |S_21| for each resonator myself (since scraps won't fit around origin)
@@ -400,8 +400,6 @@ for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
 
 
 
-
-
 #-- Visual checks of all 3 bits together
 for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3)
@@ -417,5 +415,61 @@ for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
     ax3.set_box_aspect(1)
     ax3.plot(midFreqs[i], S21_grads[i])
 
-plt.show()
- # %%
+    plt.show()
+    print('Above resonator is', originResObjs[i].name)
+
+ #%% ======================================================================================================= 
+# BINNED S_21 GRADIENT
+# =========================================================================================================
+#-- Obtaining noise-dominated S_21 gradients from which can't get much info
+#-- Instead try binning initial S_21 to see if smoother gradient obtained,
+#-- but am cautious of suppressing any relevant structure
+
+def binmean(array, width):  #-- For now - function created for Advanced Lab data analysis
+    floor = len(array) // width
+    multiple = floor * width
+    binned = array[:multiple].reshape(-1, width).mean(axis=1)
+    if multiple < len(array):
+        binned = np.append(binned, np.mean(array[multiple:]))
+    return binned
+
+binwidth = 10  #-- Set how many neighbouring data points to bin
+
+binned_S21mags = []
+binned_freqs = []
+for i in range(len(originResObjs)):
+    binned_S21mags.append(binmean(S21_Mags[i], binwidth))
+    binned_freqs.append(binmean(originResObjs[i].freq, binwidth))
+
+binned_S21grads = []
+mid_binFreqs = []
+for i in range(0, len(originResObjs)):
+    #-- Get binned frequencies
+    frequency = binned_freqs[i]
+    mid_binFreq = .5 * (frequency[1:] + frequency[:-1])
+    mid_binFreqs.append(mid_binFreq)
+
+    #-- Get difference between neighbouring binned |S_21| values
+    binned_S21s = binned_S21mags[i]
+    binned_grads = binned_S21s[1:] - binned_S21s[:-1]
+    binned_S21grads.append(binned_grads)
+
+
+#-- Visual checks of all 3 bits together
+for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3)
+
+    ax1.set_box_aspect(1)
+    ax1.plot(originResObjs[i].I, originResObjs[i].Q)
+    ax1.axvline(0, color='k')
+    ax1.axhline(0, color='k')
+
+    ax2.set_box_aspect(1)
+    ax2.plot(binned_freqs[i], binned_S21mags[i])
+
+    ax3.set_box_aspect(1)
+    ax3.plot(mid_binFreqs[i], np.abs(binned_S21grads[i]))
+
+    plt.show()
+    print('Above resonator is', originResObjs[i].name)
+# %%
