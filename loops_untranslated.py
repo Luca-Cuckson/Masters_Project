@@ -24,11 +24,11 @@ resTemp = 0.02   #-- Resonator operating temperature in Kelvin
 #sweepcsv = pd.read_csv(r"D:\LucaC_L4_Project\11-11-26_Data\Plus3db\LT402#4_2026_09_12.csv")
 #sweeph5 = "D:/LucaC_L4_Project/11-11-26_Data/Plus3db/sweep_20261111_150929.h5"
 
-#sweepcsv = pd.read_csv(r"D:\LucaC_L4_Project\11-11-26_Data\Initial_Powers\LT402#4_2026_09_12.csv")
-#sweeph5 = r"D:\LucaC_L4_Project\11-11-26_Data\Initial_Powers\sweep_20261111_094457.h5"
+sweepcsv = pd.read_csv(r"D:\LucaC_L4_Project\11-11-26_Data\Initial_Powers\LT402#4_2026_09_12.csv")
+sweeph5 = r"D:\LucaC_L4_Project\11-11-26_Data\Initial_Powers\sweep_20261111_094457.h5"
 
-sweepcsv = pd.read_csv(r"D:\LucaC_L4_Project\11-11-26_Data\Minus3dB\LT402#4_2026_09_12.csv")
-sweeph5 = r"D:\LucaC_L4_Project\11-11-26_Data\Minus3dB\sweep_20261111_162737.h5"
+#sweepcsv = pd.read_csv(r"D:\LucaC_L4_Project\11-11-26_Data\Minus3dB\LT402#4_2026_09_12.csv")
+#sweeph5 = r"D:\LucaC_L4_Project\11-11-26_Data\Minus3dB\sweep_20261111_162737.h5"
 
 def load_resonators_from_sweep(h5_path: str) -> list:
     """Legacy - Loads resonators from a widesweep H5 file and loads each into a scraps
@@ -155,7 +155,7 @@ print('Max point shift magnitude =', np.max(mag_diffs))
 #-- Obtain fits for resonator objects
 fitresObjs = []
 res_offset = 15  #-- Offset to pick 1st resonator read off
-res_count = 15  #-- Number of resonators to check
+res_count = 40  #-- Number of resonators to check
 
 for i in range(res_count):  #-- Using group github code counter-clockwise versions of fitting parameters (since our loops are opposite sweep direction)
     i += res_offset
@@ -168,7 +168,7 @@ for i in range(res_count):  #-- Using group github code counter-clockwise versio
 # VISUAL CHECKING
 # =========================================================================================================
 
-n = 11  #-- check a single resonator
+n = 9  #-- check a single resonator
 
 #-- Check to see if fit parameters for resonators are obtained
 resObj2 = fitresObjs[n]  #-- Picking a specific resonator to observe
@@ -185,12 +185,13 @@ print('Best fit = ', resObj2.lmfit_result['default']['result'].params['f0'].valu
 print('Reduced chi-squared = ', resObj2.lmfit_result['default']['result'].redchi)
 
 #-- Just to check reading out sweep csv correctly (could comment out)
-print('Centre = ', sweepcsv['I Centre'] + 1j * sweepcsv['Q Centre'], 'Rotation =', sweepcsv['Rotation (degrees)'])
+#print('Centre = ', sweepcsv['I Centre'] + 1j * sweepcsv['Q Centre'], 'Rotation =', sweepcsv['Rotation (degrees)'])
 
 #-- Plot of IQ loop alone
 fig = scr.plotResListData(
     [resObj2],
     plot_types=['IQ'],
+    show_colorbar = False,
     plot_fits = [False]
 )
 #plt.show()
@@ -230,7 +231,7 @@ for i in range(len(fitresObjs)):
         print(fitresObjs[i].name)
 
 #-- Find the total coupling factor 
-Qs = np.sqrt((np.array(qis)) ** 2 + (np.array(qcs)) ** 2)
+Qs = 1 / (1 / np.array(qis) + 1 / np.array(qcs))
 
 
 
@@ -241,15 +242,41 @@ for i in range(res_count):
 
 #-- Plot how fit parameters vary with resonator
 fig, (ax1,ax2,ax3,ax4, ax5) = plt.subplots(5, 1, sharex=True)
-ax1.plot(resNum, f0s)
+ax1.plot(resNum, np.array(f0s) * 1e-9)
+ax1.set_ylabel('f0 [GHz]')
 ax2.plot(resNum, qcs)
+ax2.set_ylabel(r'$Q_c$')
 #ax2.set_ylim(0, 800000)
 ax3.plot(resNum, qis)
+ax3.set_ylabel(r'$Q_i$')
 #ax3.set_ylim(0, 1e6)
 ax4.plot(resNum, redChis)
+ax4.set_ylabel(r'$\chi_{\nu}$')
 #ax4.set_ylim(0, 500)
 ax5.plot(resNum, Qs)
+ax5.set_xlabel('Resonator ID')
+ax5.set_ylabel(r'Q')
 #ax5.set_ylim(0, 10 * 1e5)
+
+for res in fitresObjs:
+    if res.lmfit_result['default']['result'].params['qi'].value > 1e+7:
+        print('High Q_i resonator:', res.name)
+        fig = scr.plotResListData(
+        [res],
+        plot_types=['IQ'],
+        show_colorbar = False,
+        plot_fits = [False]
+        )
+        plt.show()
+
+    if res.lmfit_result['default']['result'].redchi > 500 and res.lmfit_result['default']['result'].params['qi'].value < 3e+7:
+        print('High chi, but not high Q_i resonator:', res.name)
+        [res],
+        plot_types=['IQ'],
+        show_colorbar = False,
+        plot_fits = [False]
+        )
+        plt.show()
 
 #-- Quickly get some filtered data to look at majority of resonators
 #-- some outliers are throwing the histogram fit way off
@@ -265,7 +292,7 @@ ax2.hist(filtered_qi, 20)
 #ax2.set_xlim(0, 2 * 1e6)
 
 plt.show()
-
+'''
 #-- Plot both IQ loops and fit residuals across multiple resonators
 for res in fitresObjs[0:5]:
     figA = scr.plotResListData([res],
@@ -278,7 +305,7 @@ for res in fitresObjs[0:5]:
 
     plt.show()
     print('Above resonator is', res.name)
-
+'''
 
 #%% ======================================================================================================= 
 # SEND RESONATORS TO ORIGIN

@@ -9,6 +9,9 @@ import os
 import re
 import pandas as pd
 
+import os
+import sys
+
 import functions.looping_funcs as lf
 import functions.fitting as fg
 import functions.hanger_resonator_ccw as hrc
@@ -282,8 +285,8 @@ plt.show()
 # S_21 GRADIENT
 # =========================================================================================================
 
-grad_checkRange = 10
-grad_checkOffset = 15
+grad_checkRange = 9
+grad_checkOffset = 20
 
 def getS21Vals(originResObjs): 
     #-- Obtain |S_21| for each resonator myself 
@@ -460,16 +463,16 @@ def gaussian(x, amplitude, mean, stddev):
     return amplitude * np.exp(-0.5 * ((x - mean) / stddev) ** 2)
 
 data_dir_i = r"D:\LucaC_L4_Project\11-11-26_Data\Initial_Powers"
-resonator_ids_i, arrival_times_i, baselines_i, peaks_i = load_photon_h5(f"{data_dir_i}/780nm/*_780nm_*.h5")
+resonator_ids_i, arrival_times_i, baselines_i, peaks_i = load_photon_h5(f"{data_dir_i}/520nm/*_520nm_*.h5")
 
 data_dir_p3 = r"D:\LucaC_L4_Project\11-11-26_Data\Plus3db"
-resonator_ids_p3, arrival_times_p3, baselines_p3, peaks_p3 = load_photon_h5(f"{data_dir_p3}/780nm/*_780_*.h5")
+resonator_ids_p3, arrival_times_p3, baselines_p3, peaks_p3 = load_photon_h5(f"{data_dir_p3}/520nm/*_520_*.h5")
 
 #%% ======================================================================================================= 
 # FIND PHOTON PEAKS
 # =========================================================================================================
 
-photon_checkRange = 3
+photon_checkRange = 10
 photon_checkOffset = 20
 
 def getEnergyRes(peaks, resonator_ids):
@@ -513,7 +516,7 @@ def getEnergyRes(peaks, resonator_ids):
 
         print(f'Energy resolution = {energy_res}')
 
-        plot = 'Y'
+        plot = 'N'
         # skip plot?
         if plot == 'Y':
             #xs = np.linspace(0, 140, 400)
@@ -526,7 +529,8 @@ def getEnergyRes(peaks, resonator_ids):
             plt.title(f"Histogram of Peak Values for Resonator ID {resonator_id}")
             plt.show()
 
-
+print('Initial powers')
 getEnergyRes(peaks_i, resonator_ids_i)
+print('Plus 3dB')
 getEnergyRes(peaks_p3, resonator_ids_p3)
 # %%

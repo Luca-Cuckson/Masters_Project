@@ -81,51 +81,134 @@ def load_resonators_from_sweep(h5_path: str) -> list:
 resObjs = load_resonators_from_sweep(sweeph5_init)
 
 #%% ======================================================================================================= 
-# DATA VISUALISATION
+# S_21 GRADIENT
 # =========================================================================================================
 
-# Check across multiple resonators
+grad_checkRange = 8
+grad_checkOffset = 15
 
-for i in range(0, 30):
-    plt.figure(1)    # Plot the IQ loop to see visual properties
-    plt.plot(resObjs[i].I, resObjs[i].Q)
-    plt.axvline(0, color = 'k')
-    plt.axhline(0, color = 'k')
+#-- Obtain |S_21| for each resonator myself (since scraps won't fit around origin)
+S21_Mags = [] 
+for res in resObjs: #-- Output nested list of S_21 magnitudes across resonators
+    Is, Qs = res.I, res.Q
+    MagS_21 = np.sqrt(Is ** 2 + Qs ** 2)
+    S21_Mags.append(MagS_21)
+
+"""
+#-- Visual checks
+for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
+    freq, mag = originResObjs[i].freq, S21_Mags[i]
+    plt.figure()
+    plt.plot(freq, mag)
+"""
+
+
+#-- Obtain gradient of |S_21| for each resonator
+S21_grads = []
+midFreqs = []   #-- Want nested list of frequency sample midpoints
+for i in range(0, len(resObjs)):
+    #-- Get frequency between original |S_21| points
+    frequency = resObjs[i].freq
+    mid_freq = .5 * (frequency[1:] + frequency[:-1])
+    midFreqs.append(mid_freq)
+
+    #-- Get difference between neighbouring |S_21| values
+    S21s = S21_Mags[i]
+    grads = S21s[1:] - S21s[:-1]
+    S21_grads.append(grads)
+
+    """ Good news! Was getting 0 for my difference, so calculated correctly.
+    #-- Run for now as check to see that quick grad calculation is correct
+    check_gradding = []
+    for i in range(1, len(S21s)):
+        gradi = S21s[i] - S21s[i-1]
+        check = gradi - grads[i-1]
+        check_gradding.append(check)
+
+    if np.max(check_gradding) > 0:
+        print(np.max(check_gradding))
+    """
+    
+"""
+#-- Visual checks
+for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
+    freq, grad = midFreqs[i], S21_grads[i]
+    plt.figure()
+    plt.plot(freq, grad)
+"""
+
+
+
+#-- Visual checks of all 3 bits together
+for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3)
+
+    ax1.set_box_aspect(1)
+    ax1.plot(resObjs[i].I, resObjs[i].Q)
+    ax1.axvline(0, color='k')
+    ax1.axhline(0, color='k')
+
+    ax2.set_box_aspect(1)
+    ax2.plot(resObjs[i].freq, S21_Mags[i])
+
+    ax3.set_box_aspect(1)
+    ax3.plot(midFreqs[i], S21_grads[i])
 
     plt.show()
+    print('Above resonator is', resObjs[i].name)
+
+ #%% ======================================================================================================= 
+# BINNED S_21 GRADIENT
+# =========================================================================================================
+#-- Obtaining noise-dominated S_21 gradients from which can't get much info
+#-- Instead try binning initial S_21 to see if smoother gradient obtained,
+#-- but am cautious of suppressing any relevant structure
+
+def binmean(array, width):  #-- For now - function created for Advanced Lab data analysis
+    floor = len(array) // width
+    multiple = floor * width
+    binned = array[:multiple].reshape(-1, width).mean(axis=1)
+    if multiple < len(array):
+        binned = np.append(binned, np.mean(array[multiple:]))
+    return binned
+
+binwidth = 10  #-- Set how many neighbouring data points to bin
+
+binned_S21mags = []
+binned_freqs = []
+for i in range(len(resObjs)):
+    binned_S21mags.append(binmean(S21_Mags[i], binwidth))
+    binned_freqs.append(binmean(resObjs[i].freq, binwidth))
+
+binned_S21grads = []
+mid_binFreqs = []
+for i in range(0, len(resObjs)):
+    #-- Get binned frequencies
+    frequency = binned_freqs[i]
+    mid_binFreq = .5 * (frequency[1:] + frequency[:-1])
+    mid_binFreqs.append(mid_binFreq)
+
+    #-- Get difference between neighbouring binned |S_21| values
+    binned_S21s = binned_S21mags[i]
+    binned_grads = binned_S21s[1:] - binned_S21s[:-1]
+    binned_S21grads.append(binned_grads)
 
 
+#-- Visual checks of all 3 bits together
+for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3)
 
+    ax1.set_box_aspect(1)
+    ax1.plot(resObjs[i].I, resObjs[i].Q)
+    ax1.axvline(0, color='k')
+    ax1.axhline(0, color='k')
 
+    ax2.set_box_aspect(1)
+    ax2.plot(binned_freqs[i], binned_S21mags[i])
 
+    ax3.set_box_aspect(1)
+    ax3.plot(mid_binFreqs[i], np.abs(binned_S21grads[i]))
 
-# Working with a single resonator =======================
-
-choice = 15
-chosen_res = resObjs[choice]
-
-MagS_21 = np.sqrt(chosen_res.I ** 2 + chosen_res.Q ** 2)
-
-"""IMPORTANT: this really needs fixing, this is just a proof of concept!!!"""
-S21_gradient = []    # Now find the "velocity gradient" of S_21
-for i in range(len(chosen_res.freq) - 1):
-    S21_gradient.append(MagS_21[i+1] - MagS_21[i])
-
-S21_gradient.append(S21_gradient[-1])   # IMPORTANT: This is a temporary trick to get array same size as frequency array
-
-# Actually making plots ====================================
-"""
-plt.figure(1)    # Plot the IQ loop to see visual properties
-plt.plot(chosen_res.I, chosen_res.Q)
-plt.axvline(0, color = 'k')
-plt.axhline(0, color = 'k')
-
-plt.figure(2)    # Plot |S_21| so see how varies with frequency
-plt.plot(chosen_res.freq, MagS_21)
-
-plt.figure(3)
-plt.plot(chosen_res.freq, S21_gradient)
-"""
-
-plt.show()
+    plt.show()
+    print('Above resonator is', resObjs[i].name)
 # %%
