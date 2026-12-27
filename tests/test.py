@@ -21,7 +21,7 @@ from glob import glob
 
 r = 20
 xc = 0.2
-yc = 1
+yc = 22
 e = 0.05
 t = np.linspace(np.pi / 2 - 0.1, 5 * np.pi / 2 + 0.1, 50)
 
@@ -57,7 +57,7 @@ plt.plot(t, np.sqrt(xEllip**2 + yEllip**2))
 plt.xlabel('Radians')
 plt.ylabel('Amplitude')
 
-plt.show()
+
 
 ampCirc = np.sqrt(xCirc**2 + yCirc**2)
 ampEllip = np.sqrt(xEllip**2 + yEllip**2)
@@ -65,12 +65,16 @@ ampEllip = np.sqrt(xEllip**2 + yEllip**2)
 gradCirc = ampCirc[1:] - ampCirc[:-1]
 gradEllip = ampEllip[1:] - ampEllip[:-1]
 
-plt.figure()
-plt.plot(t, gradCirc)
-plt.plot(t, gradEllip)
-plt.xlabel('Radians')
-plt.ylabel('Amplitude')
+mid_t = .5 * t[1:] + t[:-1]
 
+plt.figure()
+plt.plot(mid_t, gradCirc)
+plt.plot(mid_t, gradEllip)
+plt.xlabel('Radians')
+plt.ylabel('Gradient')
+
+
+plt.show()
 
 #%% ********************************************************************************************************
 # TEST SCRAPS BASELINE FITTING

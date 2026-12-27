@@ -12,7 +12,7 @@ import pandas as pd
 import os
 import sys
 
-import functions.looping_funcs as lf
+import functions.useful_funcs as lf
 import functions.fitting as fg
 import functions.hanger_resonator_ccw as hrc
 
@@ -463,10 +463,10 @@ def gaussian(x, amplitude, mean, stddev):
     return amplitude * np.exp(-0.5 * ((x - mean) / stddev) ** 2)
 
 data_dir_i = r"D:\LucaC_L4_Project\11-11-26_Data\Initial_Powers"
-resonator_ids_i, arrival_times_i, baselines_i, peaks_i = load_photon_h5(f"{data_dir_i}/520nm/*_520nm_*.h5")
+resonator_ids_i, arrival_times_i, baselines_i, peaks_i = load_photon_h5(f"{data_dir_i}/450nm/*_450nm_*.h5")
 
 data_dir_p3 = r"D:\LucaC_L4_Project\11-11-26_Data\Plus3db"
-resonator_ids_p3, arrival_times_p3, baselines_p3, peaks_p3 = load_photon_h5(f"{data_dir_p3}/520nm/*_520_*.h5")
+resonator_ids_p3, arrival_times_p3, baselines_p3, peaks_p3 = load_photon_h5(f"{data_dir_p3}/450nm/*_450_*.h5")
 
 #%% ======================================================================================================= 
 # FIND PHOTON PEAKS

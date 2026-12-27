@@ -10,7 +10,7 @@ import os
 import re
 import pandas as pd
 
-import functions.looping_funcs as lf
+import functions.useful_funcs as lf
 import functions.fitting as fg
 import functions.hanger_resonator_ccw as hrc
 

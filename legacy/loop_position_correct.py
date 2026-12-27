@@ -1,5 +1,11 @@
 #%%
 
+"""Previously received sweep data with loops already rotated and centred,
+which I had to correct for with this code. Data export has since been updated
+to output untranslated data, so I have archived this script."""
+
+
+
 import matplotlib.pyplot as plt
 
 import numpy as np
@@ -10,7 +16,7 @@ import os
 import re
 import pandas as pd
 
-import functions.looping_funcs as lf
+import functions.useful_funcs as lf
 import functions.fitting as fg
 import functions.hanger_resonator_ccw as hrc
 

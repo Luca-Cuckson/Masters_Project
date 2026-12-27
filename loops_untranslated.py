@@ -10,7 +10,7 @@ import os
 import re
 import pandas as pd
 
-import functions.looping_funcs as lf
+import functions.useful_funcs as lf
 import functions.fitting as fg
 import functions.hanger_resonator_ccw as hrc
 
@@ -258,6 +258,8 @@ ax5.set_xlabel('Resonator ID')
 ax5.set_ylabel(r'Q')
 #ax5.set_ylim(0, 10 * 1e5)
 
+plt.show()
+
 for res in fitresObjs:
     if res.lmfit_result['default']['result'].params['qi'].value > 1e+7:
         print('High Q_i resonator:', res.name)
@@ -271,6 +273,7 @@ for res in fitresObjs:
 
     if res.lmfit_result['default']['result'].redchi > 500 and res.lmfit_result['default']['result'].params['qi'].value < 3e+7:
         print('High chi, but not high Q_i resonator:', res.name)
+        fig = scr.plotResListData(
         [res],
         plot_types=['IQ'],
         show_colorbar = False,

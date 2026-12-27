@@ -6,6 +6,22 @@ import re
 
 from scipy.interpolate import interp1d
 
+""" Potneitally something for future - would need csv files to get individual
+    resonator powers to make this worthwhile. 
+# ========================================================================================================= 
+# QUICK FILE LOADING
+# =========================================================================================================
+
+def loadDec2026():
+    h5sweep0 = r"D:\LucaC_L4_Project\Dec2026-test\sweep-0db.h5"
+
+
+
+"""
+# ========================================================================================================= 
+# NIFTY FUNCTIONS
+# =========================================================================================================
+
 def save_resonators_from_sweep(h5_path, freqs, IQs): 
     """
     """

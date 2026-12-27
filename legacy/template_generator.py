@@ -1,4 +1,8 @@
 #%%
+
+"""Original template generation script, of which I have kept a copy to refer back to."""
+
+
 import numpy as np
 import numpy.typing as npt
 import matplotlib.pyplot as plt

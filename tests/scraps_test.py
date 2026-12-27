@@ -7,7 +7,7 @@ import h5py as h5
 import os
 import re
 
-import functions.looping_funcs as lf
+import functions.useful_funcs as lf
 
 def save_resonators_from_sweep(h5_path, freqs, IQs): 
     """

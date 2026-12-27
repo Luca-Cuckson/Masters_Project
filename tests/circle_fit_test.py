@@ -11,7 +11,7 @@ import pandas as pd
 import os
 import sys
 
-import functions.looping_funcs as lf
+import functions.fitting as fg
 
 #%% ======================================================================================================= 
 # LOAD IN DATA
@@ -135,8 +135,8 @@ plt.plot(resObj.I, resObj.Q)
 
 t = np.linspace(0, 2 * np.pi, 100)
 
-xc, yc, r = lf.fit_circle(resObj.I, resObj.Q)
-circX, circY = lf.circle(t, xc, yc, r)
+xc, yc, r = fg.fit_circle(resObj.I, resObj.Q)
+circX, circY = fg.circle(t, xc, yc, r)
 
 plt.figure()
 plt.plot(resObj.I, resObj.Q)
@@ -144,3 +144,54 @@ plt.plot(circX, circY)
 
 
 plt.show()
+
+#%% ======================================================================================================= 
+# SEND RESONATORS TO ORIGIN
+# =========================================================================================================
+
+"""I might need to look back and double check quality of movement to origin.
+   Errors in new positions/rotations likely due to poor fitting to bifurcated
+   or non-circular IQ loops when overdriving"""
+def sendToOrigin(Resonator_list, sweep): #-- Use fit centres & rotations from csv file to send to origin
+
+    thetas = sweep['Rotation (degrees)'] * np.pi / 180 
+    I_centres = sweep['I Centre']
+    Q_centres = sweep['Q Centre']
+
+    resonators = []
+
+    for i in range(len(Resonator_list)):
+
+        #-- Keep these resonator object parameters unchanged 
+        resname = Resonator_list[i].name
+        freq = Resonator_list[i].freq
+        power = Resonator_list[i].pwr
+
+        #-- Shift centres!
+        I_centred = Resonator_list[i].I - I_centres[i]
+        Q_centred = Resonator_list[i].Q - Q_centres[i]
+
+        #-- Use rotation matrix to send IQ points home
+        #-- -theta used as want to set rotation to zero point (i.e. -Q axis)
+        I_new = I_centred*np.cos(-thetas[i]) - Q_centred*np.sin(-thetas[i])
+        Q_new = I_centred*np.sin(-thetas[i]) + Q_centred*np.cos(-thetas[i])
+
+        resonators.append(
+            scr.makeResFromData({
+            'name': resname,
+            'temp': resTemp,
+            'pwr': power,
+            'freq': freq,
+            'I': I_new,
+            'Q': Q_new}))
+
+    return resonators
+
+originResObjs = sendToOrigin(resObjs, sweepcsv)
+
+#%% ======================================================================================================= 
+# FIT CIRCLES TO IQ LOOPS
+# =========================================================================================================
+choice = 20
+
+fg.fit_resonator(originResObjs[choice], )

@@ -91,7 +91,7 @@ resObjs_p3 = load_resonators_from_sweep(sweeph5_plus3)
 # S_21 GRADIENT
 # =========================================================================================================
 
-grad_checkRange = 8
+grad_checkRange = 6
 grad_checkOffset = 15
 
 #-- Obtain |S_21| for each resonator myself (since scraps won't fit around origin)
@@ -148,6 +148,98 @@ for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
 """
 
 #%% ======================================================================================================= 
+# SATISTICAL PROPERTIES OF NOISE
+# =========================================================================================================
+#-- Look at the statistical properties of random noise in S21 to see
+#-- if binning data is necessary, or causes unecessary information loss
+
+noise_checkRange = 1
+noise_checkOffset = 20
+
+leftWidth = 100
+rightWidth = leftWidth
+
+
+for i in range(noise_checkOffset, noise_checkOffset + noise_checkRange):
+    S21 = S21_Mags_i[i]
+    freqs = resObjs_i[i].freq
+
+    leftBase, leftFreq = S21[0:leftWidth], freqs[0:leftWidth]
+    rightBase, rightFreq = S21[-rightWidth:], freqs[-rightWidth:]
+
+    plt.figure()
+    plt.plot(freqs, S21)
+    plt.plot(leftFreq, leftBase, color='r')
+    plt.plot(rightFreq, rightBase, color='r')
+
+    plt.show()
+
+    leftSTD, rightSTD = np.std(leftBase), np.std(rightBase)
+    print('Left noise std', leftSTD)
+    print('Right noise std', rightSTD)
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, sharey=True)
+    ax1.plot(leftFreq, leftBase)
+    ax1.axhline(np.mean(leftBase), color='k')
+    ax1.axhline(np.mean(leftBase) + leftSTD, color='r')
+    ax1.axhline(np.mean(leftBase) - leftSTD, color='r')
+
+    ax2.plot(rightFreq, rightBase)
+    ax2.axhline(np.mean(rightBase), color='k')
+    ax2.axhline(np.mean(rightBase) + rightSTD, color='r')
+    ax2.axhline(np.mean(rightBase) - rightSTD, color='r')
+
+
+
+""" Old method trying to use linewidth - realised very inconsistent between resonators
+left_oomph, right_oomph = 8, 13
+for i in range(noise_checkOffset, noise_checkOffset + noise_checkRange):
+    S21 = S21_Mags_i[i]
+    freqs = resObjs_i[i].freq
+
+    leftBase, leftFreq = S21[0:leftWidth], freqs[0:leftWidth]
+    rightBase, rightFreq = S21[-rightWidth:], freqs[-rightWidth:]
+
+    base = np.concatenate((leftBase, rightBase))
+    baseMean = np.average(base)
+
+    belowHalf = np.where(S21 < baseMean / 2)
+    FWHM_LFreq, FWHM_RFreq = np.min(belowHalf), np.max(belowHalf)
+    FWHM = FWHM_RFreq - FWHM_LFreq
+    sigma = FWHM / 2.355
+    FWHM_centre = (FWHM_RFreq + FWHM_LFreq) / 2
+
+    print(resObjs_i[i].name)
+
+    plt.figure()
+    plt.plot(freqs, S21)
+    plt.plot(leftFreq, leftBase, color='g')
+    plt.plot(rightFreq, rightBase, color='g')
+    plt.axhline(baseMean, color='g')
+    plt.axhline(baseMean / 2, color='r')
+    plt.axvline(freqs[FWHM_LFreq], color='r')
+    plt.axvline(freqs[int(FWHM_centre - left_oomph * sigma)], color='#ffa500')
+    plt.axvline(freqs[FWHM_RFreq], color='r')
+    plt.axvline(freqs[int(FWHM_centre + right_oomph * sigma)], color='#ffa500')
+
+
+
+    plt.figure()
+    plt.plot(freqs[FWHM_LFreq - 10 : FWHM_RFreq + 10], S21[FWHM_LFreq - 10 : FWHM_RFreq + 10])
+    plt.axhline(baseMean / 2, color='r')
+    plt.axvline(freqs[FWHM_LFreq], color='r')
+    plt.axvline(freqs[FWHM_RFreq], color='r')
+
+    plt.show()
+
+    leftSTD = np.std(S21[:int(FWHM_centre - left_oomph * sigma)])
+    rightSTD = np.std(S21[int(FWHM_centre + right_oomph * sigma):])
+
+    print('Left noise std', leftSTD)
+    print('Right noise std', rightSTD)
+"""
+
+#%% ======================================================================================================= 
 # BINNED S_21 GRADIENT
 # =========================================================================================================
 #-- Obtaining noise-dominated S_21 gradients from which can't get much info
@@ -162,7 +254,7 @@ def binmean(array, width):  #-- For now - function created for Advanced Lab data
         binned = np.append(binned, np.mean(array[multiple:]))
     return binned
 
-binwidth = 10  #-- Set how many neighbouring data points to bin
+binwidth = 1  #-- Set how many neighbouring data points to bin
 
 
 #-- Find the binned magnitudes and frequencies
@@ -285,13 +377,30 @@ for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
     print('Plus 3dB ratio:', ratio_p3)
 
     #-- Plot the IQ loops above gradients to see overdriving
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, sharey=True)
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3)
     ax1.set_box_aspect(1)
     ax1.plot(resObjs_m3[i].I, resObjs_m3[i].Q)
+    ax1.set_aspect(1.0/ax1.get_data_ratio(), adjustable='box')
+    ax1.set_ylabel('I')
     ax2.set_box_aspect(1)
     ax2.plot(resObjs_i[i].I, resObjs_i[i].Q)
+    ax2.set_aspect(1.0/ax2.get_data_ratio(), adjustable='box')
     ax3.set_box_aspect(1)
     ax3.plot(resObjs_p3[i].I, resObjs_p3[i].Q)
+    ax3.set_aspect(1.0/ax3.get_data_ratio(), adjustable='box')
+
+    #-- Plot |S21| to visually see if number of bins impacting detail
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3)
+    ax1.set_box_aspect(1)
+    ax1.plot(binned_freqs_m3[i], binned_S21mags_m3[i])
+    ax1.set_aspect(1.0/ax1.get_data_ratio(), adjustable='box')
+    ax1.set_ylabel('|S21|')
+    ax2.set_box_aspect(1)
+    ax2.plot(binned_freqs_i[i], binned_S21mags_i[i])
+    ax2.set_aspect(1.0/ax2.get_data_ratio(), adjustable='box')
+    ax3.set_box_aspect(1)
+    ax3.plot(binned_freqs_p3[i], binned_S21mags_p3[i])
+    ax3.set_aspect(1.0/ax3.get_data_ratio(), adjustable='box')
 
     #-- Visual check to see if obtained results are reasonable
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, sharey=True)
@@ -299,11 +408,11 @@ for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
     ax1.plot(mid_binFreqs_m3[i], binned_S21grads_m3[i])
     ax1.axhline(peak_m3, color='r')
     ax1.axhline(trough_m3, color='r')
-    ax1.ylabel('S21 Gradient')
+    ax1.set_ylabel('S21 Gradient')
     ax2.plot(mid_binFreqs_i[i], binned_S21grads_i[i])
     ax2.axhline(peak_i, color='r')
     ax2.axhline(trough_i, color='r')
-    ax2.xlabel('Frequency')
+    ax2.set_xlabel('Frequency')
     ax3.plot(mid_binFreqs_p3[i], binned_S21grads_p3[i])
     ax3.axhline(peak_p3, color='r')
     ax3.axhline(trough_p3, color='r')
@@ -316,23 +425,32 @@ for i in range(grad_checkOffset, grad_checkOffset + grad_checkRange):
 # =========================================================================================================
 
 #-- Fit the loop at given power to obtain quality factors and resonant frequency, see what ratio is then
-checkNum = 19
+checkNum = 21
 resObjs_i[checkNum].load_params(hrc.hanger_ccw_params)
 resObjs_i[checkNum].do_lmfit(hrc.hanger_ccw_fit)
 
+""" Verifying outputs, and checking how to return specific parameters
 print(resObjs_i[checkNum].lmfit_result['default']['result'].params['f0'].value)
 print(resObjs_i[checkNum].lmfit_result['default']['result'].params['df'].value)
 print(resObjs_i[checkNum].lmfit_result['default']['result'].params.keys())
 print(resObjs_i[checkNum].__dict__.keys())
+"""
 
-
+#-- Model for "ideal" resonator with df term removed
 def simpleS21(f0, freq, Q0, Qc):
     return 1 - (Q0 / Qc) / (1 + 2.0 * 1j * Q0 * (freq - f0)/f0)
 
+#-- Recreation of scraps model with df term included
+#-- Compare to fit model returned by scraps to verify model obtained correctly
+def scrapsS21(f0, freq, Q0, Qi, df):
+    return (1/Qi + 2j * ((freq - f0) / (f0 + df))) / (1/Q0 + 2j * ((freq - f0 - df) / (f0 + df)))
+
+#-- Retrieve individual fit parameters to loop
 f0 = resObjs_i[checkNum].lmfit_result['default']['result'].params['f0'].value
 qc = resObjs_i[checkNum].lmfit_result['default']['result'].params['qc'].value
 qi = resObjs_i[checkNum].lmfit_result['default']['result'].params['qi'].value
 q0 = 1 / (1 / qc + 1 / qi)
+df = resObjs_i[checkNum].lmfit_result['default']['result'].params['df'].value
 gain0 = resObjs_i[checkNum].lmfit_result['default']['result'].params['gain0'].value
 gain1 = resObjs_i[checkNum].lmfit_result['default']['result'].params['gain1'].value
 gain2 = resObjs_i[checkNum].lmfit_result['default']['result'].params['gain2'].value
@@ -343,54 +461,89 @@ Ioffset = resObjs_i[checkNum].lmfit_result['default']['result'].params['Ioffset'
 Qoffset = resObjs_i[checkNum].lmfit_result['default']['result'].params['Qoffset'].value
 freqs = resObjs_i[checkNum].freq
 
+#-- Create necessary gain parameters to correct for loop size (same as in scraps module)
 fm = freqs[int(np.round((len(freqs) - 1) / 2.0))]
 ffm = (freqs - fm) / fm
 gain = gain0 + gain1 * ffm + 0.5 * gain2 * ffm ** 2
 pgain = np.exp(1j * (pgain0 + pgain1 * ffm + 0.5 * pgain2 * ffm ** 2))
 
-resModel = simpleS21(f0, resObjs_i[checkNum].freq, q0, qc) * gain * pgain + Ioffset + Qoffset
+
+#-- Build "ideal" resonator
+resModel = np.conjugate(simpleS21(f0, resObjs_i[checkNum].freq, q0, qc) * gain * pgain + Ioffset - Qoffset)
+#-- Build scraps resonator copy
+#-- Checking that I'm correct to take conjugate (due to our data sweeping in the opposite direction
+#-- to scraps built-in system)
+scrapsModel = np.conjugate(scrapsS21(f0, freqs, q0, qi, df) * gain * pgain + Ioffset - Qoffset)
+#scrapsModel = scrapsS21(f0, freqs, q0, qi, df) * gain * pgain + Ioffset + Qoffset
 
 print(resObjs_i[checkNum].name)
 
+#-- Visual comparison of raw IQ loop, fit model, and ideal model
 plt.figure()
-
-plt.plot(resObjs_i[checkNum].I, resObjs_i[checkNum].Q)
-plt.plot(resObjs_i[checkNum].resultI, resObjs_i[checkNum].resultQ)
-plt.plot(np.real(resModel), np.imag(resModel))
+plt.plot(resObjs_i[checkNum].I, resObjs_i[checkNum].Q, label='Data')
+plt.plot(resObjs_i[checkNum].resultI, resObjs_i[checkNum].resultQ, label='Fit')
+plt.plot(np.real(resModel), np.imag(resModel), label='Model')
+plt.plot(np.real(scrapsModel), np.imag(scrapsModel), label='Scraps copy')
 plt.axis('square')
+plt.legend()
+
+#-- Compare |S_21| of fit and ideal loops
+plt.figure()
+plt.plot(freqs, np.sqrt(np.real(resModel)**2 + np.imag(resModel)**2), label='Model')
+plt.plot(freqs, np.sqrt(resObjs_i[checkNum].resultI**2 + resObjs_i[checkNum].resultQ**2), label='Fit')
+plt.legend()
+
+#-- Calculate gradient of model S21
+modelMag = np.sqrt(np.real(resModel)**2 + np.imag(resModel)**2)
+modelGrad = modelMag[1:] - modelMag[:-1]
+modelMidFreq = .5 * (freqs[1:] + freqs[:-1])
+
+#-- Calculate gradient of fit result
+fitI = resObjs_i[checkNum].resultI
+fitQ = resObjs_i[checkNum].resultQ
+fitFreq = resObjs_i[checkNum].freq
+
+fitS21 = np.sqrt(fitI**2 + fitQ**2)
+fitS21_grads = fitS21[1:] - fitS21[:-1]
+fitMidFreqs = .5 * (fitFreq[1:] + fitFreq[:-1])
+
+#-- Plot gradients
+plt.figure()
+plt.plot(modelMidFreq, modelGrad, label='Model')
+plt.plot(fitMidFreqs, fitS21_grads, label='Fit')
+plt.legend()
 
 plt.show()
-
-modelI = resObjs_i[checkNum].resultI
-modelQ = resObjs_i[checkNum].resultQ
-modelFreq = resObjs_i[checkNum].freq
 
 #%% ======================================================================================================= 
 # LOOK AT "IDEAL" RESONATOR GRADIENT
 # =========================================================================================================
 
-modelS21 = np.sqrt(modelI**2 + modelQ**2)
-modelS21_grads = modelS21[1:] - modelS21[:-1]
-modelMidFreqs = .5 * (modelFreq[1:] + modelFreq[:-1])
-
-
-modelTrough, modelPeak = np.min(modelS21_grads), np.max(modelS21_grads)
+modelTrough, modelPeak = np.min(modelGrad), np.max(modelGrad)
 modelRatio = modelPeak / np.abs(modelTrough)
 
+scrapsMag = np.sqrt(np.real(scrapsModel)**2 + np.imag(scrapsModel)**2)
+scrapsGrad = scrapsMag[1:] - scrapsMag[:-1]
+
+scrapsTrough, scrapsPeak = np.min(scrapsGrad), np.max(scrapsGrad)
+scrapsRatio = scrapsPeak / np.abs(scrapsTrough)
+
+
 print('Model of', resObjs_i[checkNum].name, 'Ratio = ', modelRatio)
+print('df Model of', resObjs_i[checkNum].name, 'Ratio = ', scrapsRatio)
 
 
 fig, (ax1, ax2, ax3) = plt.subplots(1, 3)
 ax1.set_box_aspect(1)
-ax1.plot(modelI, modelQ)
+ax1.plot(np.real(resModel), np.imag(resModel))
 ax1.axvline(0, color='k')
 ax1.axhline(0, color='k')
 
 ax2.set_box_aspect(1)
-ax2.plot(modelFreq, modelS21)
+ax2.plot(freqs, modelMag)
 
 ax3.set_box_aspect(1)
-ax3.plot(modelMidFreqs, modelS21_grads)
+ax3.plot(modelMidFreq, modelGrad)
 
 
 plt.show()

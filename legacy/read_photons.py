@@ -1,4 +1,8 @@
 #%%
+
+"""Original photon read script, of which I have kept a copy to refer back to."""
+
+
 import numpy as np
 import h5py as h5
 import matplotlib.pyplot as plt
