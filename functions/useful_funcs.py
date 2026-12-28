@@ -145,3 +145,8 @@ def compute_loop_rotation(center: complex, resonance: complex):
     return np.degrees(theta)
 
 
+def gaussian(x, A, mu, sigma):
+    return A * np.exp( -(x - mu) ** 2 / (2 * sigma **2 ))
+
+def chi_squared(model_params, model, x_data, y_data, y_err):
+    return np.sum(((y_data - model(x_data, *model_params))/y_err)**2)

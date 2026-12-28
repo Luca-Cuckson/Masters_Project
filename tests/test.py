@@ -14,6 +14,18 @@ import hanger_resonator_ccw_copy as hrc
 
 from glob import glob
 
+''' Put on hold switching to resonator-based dictionaries until needed later
+#%% ======================================================================================================= 
+# TESTING PANDAS READING OF CSV FILES
+# =========================================================================================================
+#-- Pandas testing
+
+sweepcsv_init = pd.read_csv("D:/LucaC_L4_Project/11-11-26_Data/Initial_Powers/LT402#4_2026_09_12.csv", )
+sweeph5_init = "D:/LucaC_L4_Project/11-11-26_Data/Initial_Powers/sweep_20261111_094457.h5"
+
+
+
+'''
 
 #%% ======================================================================================================= 
 # CHECKING WHAT STUFF LOOKS LIKE
